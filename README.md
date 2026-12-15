@@ -195,3 +195,9 @@ SOFTWARE.
 ## Release verification
 
 See [release propagation and verification](docs/release-verification.md) for stage-specific readiness, manual recovery, and immutable tag behavior.
+
+## Automatic downstream verification
+
+The Docker documentation workflow sends a `repository_dispatch` after reading registry availability. This Action reconciles deployed full-version tags, Releases and aliases, updates its badge using successfully reconciled releases, then notifies the sample repository. Weekly and manual runs also reconcile missed notifications. A notification means verification was requested, not that the samples passed.
+
+Set `PAT_TOKEN` with Contents write access to the sample repository for cross-repository notifications. The repository's `GITHUB_TOKEN` cannot write to a different repository. Notification failures fail the workflow and can be retried without moving valid full-version tags. Existing Action tags retain their source unless a maintainer uses the explicit selected refresh workflow and its backup ledger. An image digest change still causes the samples to revalidate that version.

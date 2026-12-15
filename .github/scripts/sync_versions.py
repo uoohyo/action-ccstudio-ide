@@ -49,6 +49,15 @@ def alias_targets(versions, parts):
     return targets
 
 
+def reconciled_versions(results):
+    """Exclude skipped or failed refs from the advertised release range."""
+    complete = []
+    for operation in ('tag', 'release'):
+        complete.append({row['item'][1:] for row in results
+                         if row['operation'] == operation and row['status'] in ('created', 'unchanged')})
+    return sorted(complete[0] & complete[1], key=lambda version: tuple(map(int, version.split('.'))))
+
+
 def remote_tags():
     raw = {}
     peeled = {}

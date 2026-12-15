@@ -1,7 +1,6 @@
 name: Sync CCS Versions
 
 on:
-  # Docker documentation updates do not directly dispatch this workflow.
   schedule:
     - cron: '17 4 * * 0'
   push:
@@ -71,7 +70,8 @@ jobs:
 
       - name: Update README badge
         run: |
-          VERSIONS=$(python3 -c "import sys; sys.path.insert(0, '.github/scripts'); from sync_versions import available_versions; print('\n'.join(available_versions(open('/tmp/versions.md').read(), 4)))")
+          VERSIONS=$(python3 -c "import json,sys; sys.path.insert(0, '.github/scripts'); from sync_versions import reconciled_versions; print('\n'.join(reconciled_versions(json.load(open('sync-results.json')))))")
+          if [ -z "$VERSIONS" ]; then echo 'No reconciled releases; README badge unchanged'; exit 0; fi
           # Get oldest and newest versions from all fetched versions
           OLDEST=$(echo "$VERSIONS" | head -1)
           NEWEST=$(echo "$VERSIONS" | tail -1)
@@ -94,8 +94,17 @@ jobs:
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add README.md
             git commit -m "📝 docs: auto-update CCS version badge to v${OLDEST_SHORT}--v${NEWEST_SHORT}"
-            git push origin main
+            git pull --rebase origin main
+            git push origin HEAD:main
             echo "✅ README badge updated"
           else
             echo "ℹ️ README badge already up to date"
           fi
+
+      - name: Request sample reconciliation and verification
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: |
+          test -n "$GH_TOKEN" || { echo '::error::PAT_TOKEN needs Contents write access to the sample repository'; exit 1; }
+          gh api --method POST repos/uoohyo/action-ccstudio-ide-sample/dispatches -f event_type=action-versions-updated
+          echo 'Sample reconciliation requested; Debug/Release verification is pending.' >> "$GITHUB_STEP_SUMMARY"
